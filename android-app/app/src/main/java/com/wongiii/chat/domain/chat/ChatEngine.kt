@@ -287,6 +287,9 @@ class ChatEngine(
         val contextMessages = buildContext(path, question, assistant, settings)
         val system = buildString {
             append(Brand.SYSTEM_PROMPT)
+            // Anthropic-compatible gateways reject the old custom `latest_reminder`
+            // message role, so keep the date/location hint in the system prompt.
+            append("\n\n当前时间与环境：").append(latestReminder(settings))
             if (searchReference != null) append("\n\n").append(searchReference)
         }
         return buildJsonObject {
@@ -316,16 +319,6 @@ class ChatEngine(
         settings: AppSettings,
     ): List<JsonObject> {
         val messages = mutableListOf<JsonObject>()
-        var previousReminder: String? = null
-        fun appendReminder(reminder: String?) {
-            if (!reminder.isNullOrBlank() && reminder != previousReminder) {
-                messages += buildJsonObject {
-                    put("role", "latest_reminder")
-                    put("content", reminder)
-                }
-                previousReminder = reminder
-            }
-        }
         val beforeQuestion = path.filter { it.id != question.id }
         var i = 0
         while (i + 1 < beforeQuestion.size) {
@@ -334,7 +327,6 @@ class ChatEngine(
             if (user.isUser && !reply.isUser && isUsableReply(reply)) {
                 val userContent = userContent(user, settings)
                 if (userContent != null) {
-                    appendReminder(reply.latestReminder)
                     messages += buildJsonObject {
                         put("role", "user")
                         put("content", userContent)
@@ -347,7 +339,6 @@ class ChatEngine(
             }
             i += 2
         }
-        appendReminder(assistant.latestReminder ?: latestReminder(settings))
         val questionContent = userContent(question, settings)
         if (questionContent != null) {
             messages += buildJsonObject {

@@ -36,8 +36,8 @@ data class AppSettings(
     val search: Boolean = true,
     val ttsVoice: TtsVoice = TtsVoice.STELLA,
     val ttsEmotion: TtsEmotion = TtsEmotion.AUTO,
-    val model: String = "deepseek-flash",
-    val models: List<String> = listOf("deepseek-flash", "deepseek-v4-pro"),
+    val model: String = "deepseek-v4.1-flash",
+    val models: List<String> = listOf("deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-pro"),
     val readAloudMuted: Boolean = true,
     val autoCollapseThinking: Boolean = true,
     val hapticEnabled: Boolean = true,
@@ -118,9 +118,12 @@ class AppPrefs(context: Context) {
             }
         }.getOrNull()?.filter { it.isNotBlank() }?.distinct().orEmpty()
         val model = prefs.getString("model", null)?.trim().takeUnless { it.isNullOrBlank() }
-            ?: models.firstOrNull() ?: "deepseek-flash"
-        val finalModels = (if (models.isEmpty()) listOf(model, "deepseek-flash", "deepseek-v4-pro") else models)
-            .toMutableList()
+            ?: models.firstOrNull() ?: "deepseek-v4.1-flash"
+        val finalModels = (if (models.isEmpty()) {
+            listOf(model, "deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-pro")
+        } else {
+            models
+        }).toMutableList()
         if (model !in finalModels) finalModels.add(0, model)
         return AppSettings(
             serverUrl = prefs.getString("server_url", null)?.takeIf { it.isNotBlank() },

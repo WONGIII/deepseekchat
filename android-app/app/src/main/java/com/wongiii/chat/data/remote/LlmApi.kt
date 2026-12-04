@@ -1,8 +1,10 @@
 package com.wongiii.chat.data.remote
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -66,7 +68,10 @@ class LlmApi(private val factory: HttpClientFactory) {
         awaitClose { source.cancel() }
     }
 
-    suspend fun fetchModels(baseUrl: String, apiKey: String): List<String> {
+    suspend fun fetchModels(baseUrl: String, apiKey: String): List<String> =
+        withContext(Dispatchers.IO) { fetchModelsBlocking(baseUrl, apiKey) }
+
+    private fun fetchModelsBlocking(baseUrl: String, apiKey: String): List<String> {
         val urls = linkedSetOf(endpoint(baseUrl, "models"))
         runCatching {
             val uri = java.net.URI(baseUrl)
